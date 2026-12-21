@@ -27,7 +27,9 @@ def load_rules_file(path: str | Path) -> list[Rule]:
     try:
         text = source.read_text(encoding="utf-8")
     except OSError as exc:
-        raise ValidationConfigError(f"cannot read rules file {path}: {exc.strerror or exc}") from exc
+        raise ValidationConfigError(
+            f"cannot read rules file {path}: {exc.strerror or exc}"
+        ) from exc
 
     try:
         if source.suffix.lower() == ".toml":
@@ -39,9 +41,7 @@ def load_rules_file(path: str | Path) -> list[Rule]:
         raise ValidationConfigError(f"invalid rules file {path}: {exc}") from exc
 
     if not isinstance(entries, list):
-        raise ValidationConfigError(
-            f"{path}: expected a JSON rule array or TOML [[rule]] array"
-        )
+        raise ValidationConfigError(f"{path}: expected a JSON rule array or TOML [[rule]] array")
 
     rules: list[Rule] = []
     for index, entry in enumerate(entries, start=1):

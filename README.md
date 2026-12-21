@@ -1,6 +1,6 @@
 # csvdoctor
 
-`csvdoctor` is a dependency-free Python command-line tool for inspecting CSV files and catching data-quality problems before they reach a database, report, or production pipeline.
+`csvdoctor` is a Python command-line tool for inspecting CSV files and catching data-quality problems before they reach a database, report, or production pipeline. It has no runtime dependencies on Python 3.11+; Python 3.10 uses the small `tomli` backport for TOML rule files.
 
 ## Install
 
@@ -87,6 +87,25 @@ Supported rules:
 | `type` | `integer`, `number`, `boolean`, `date`, `datetime`, or `string` | Check inferred value type |
 
 Violations include the CSV line number (the header is line 1), column, rule, and a readable message. Empty values skip every rule except `required`. Use `--format json` for machine-readable reports and `--max-violations` to limit the details without changing the total failure count.
+
+### Rules files
+
+Keep contracts in version control with `--rules-file`. JSON supports compact strings or objects; TOML uses repeated `[[rule]]` tables:
+
+```bash
+csvdoctor validate people.csv --rules-file examples/people-rules.toml
+csvdoctor validate people.csv --rules-file rules.json --rule 'updated_at:required'
+```
+
+```json
+[
+  "id:required",
+  "id:unique",
+  {"column": "age", "kind": "min", "argument": 18}
+]
+```
+
+File rules and extra `--rule` flags are combined. Invalid syntax, unknown rule kinds, missing arguments, and empty rule lists exit `2` before validation.
 
 ## Schema contracts
 

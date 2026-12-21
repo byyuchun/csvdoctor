@@ -59,7 +59,6 @@ def build_parser() -> argparse.ArgumentParser:
     validate_parser.add_argument(
         "--rule",
         action="append",
-        required=True,
         default=[],
         metavar="COLUMN:KIND[=ARGUMENT]",
         help="validation rule; repeat for multiple columns and checks",
