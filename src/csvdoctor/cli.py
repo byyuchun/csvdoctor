@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 
 from csvdoctor import __version__
+from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
 from csvdoctor.io import read_table
@@ -73,6 +74,17 @@ def build_parser() -> argparse.ArgumentParser:
     add_input_arguments(schema_check)
     schema_check.add_argument("--schema", required=True, help="JSON schema file")
     add_format_argument(schema_check)
+
+    diff_parser = subparsers.add_parser("diff", help="compare two CSV snapshots")
+    diff_parser.add_argument("old_path", help="previous CSV file")
+    diff_parser.add_argument("new_path", help="current CSV file")
+    diff_parser.add_argument("--key", help="unique column used to match rows")
+    diff_parser.add_argument("--encoding", default="utf-8-sig", help="input encoding")
+    diff_parser.add_argument("--delimiter", default=",", help="one-character field delimiter")
+    diff_parser.add_argument(
+        "--fail-on-change", action="store_true", help="exit 1 when any difference is found"
+    )
+    add_format_argument(diff_parser)
     return parser
 
 
@@ -161,6 +173,29 @@ def run(args: argparse.Namespace) -> int:
                 else f"{result['difference_count']} schema difference(s)"
             )
         return 0 if result["valid"] else 1
+    if args.command == "diff":
+        old = read_table(args.old_path, encoding=args.encoding, delimiter=args.delimiter)
+        new = read_table(args.new_path, encoding=args.encoding, delimiter=args.delimiter)
+        result = diff_tables(old, new, key=args.key)
+        if args.format == "json":
+            print_json(result)
+        else:
+            print(
+                f"added: {result['rows_added']}  removed: {result['rows_removed']}  "
+                f"changed: {result['rows_changed']}"
+            )
+            for name in result["columns_added"]:
+                print(f"column added: {name}")
+            for name in result["columns_removed"]:
+                print(f"column removed: {name}")
+            if args.key:
+                for change in result["changes"]:
+                    if change["kind"] == "changed":
+                        fields = ", ".join(change["fields"])
+                        print(f"key {change['key']!r}: changed {fields}")
+                    else:
+                        print(f"key {change['key']!r}: {change['kind']}")
+        return 1 if args.fail_on_change and result["changed"] else 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 
 
