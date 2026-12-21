@@ -22,6 +22,7 @@ def validate_table(
     rules: list[Rule],
     *,
     max_violations: int = 100,
+    min_rows: int = 0,
 ) -> dict[str, Any]:
     """Evaluate every rule and return row-oriented violations.
 
@@ -31,6 +32,8 @@ def validate_table(
 
     if max_violations < 0:
         raise ValueError("max_violations must not be negative")
+    if min_rows < 0:
+        raise ValueError("min_rows must not be negative")
 
     violations: list[dict[str, Any]] = []
     total = 0
@@ -47,6 +50,14 @@ def validate_table(
                     "message": message,
                 }
             )
+
+    if len(table.rows) < min_rows:
+        reject(
+            1,
+            "$table",
+            Rule("$table", "min_rows", str(min_rows)),
+            f"expected at least {min_rows} data row(s), found {len(table.rows)}",
+        )
 
     for rule in rules:
         index = table.column_index(rule.column)
@@ -114,7 +125,8 @@ def validate_table(
         "source": table.source,
         "valid": total == 0,
         "rows_checked": len(table.rows),
-        "rules_checked": len(rules),
+        "rules_checked": len(rules) + (1 if min_rows else 0),
+        "minimum_rows": min_rows,
         "violation_count": total,
         "violations": violations,
         "truncated": total > len(violations),
