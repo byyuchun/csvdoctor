@@ -151,7 +151,9 @@ def build_parser() -> argparse.ArgumentParser:
     freq_parser = subparsers.add_parser("freq", help="show most common values in a column")
     add_input_arguments(freq_parser)
     freq_parser.add_argument("--column", required=True, help="column to count")
-    freq_parser.add_argument("--top", type=int, default=20, help="maximum values to show; 0 means all")
+    freq_parser.add_argument(
+        "--top", type=int, default=20, help="maximum values to show; 0 means all"
+    )
     add_format_argument(freq_parser)
 
     group_parser = subparsers.add_parser("groupby", help="aggregate rows by one or more columns")
@@ -360,7 +362,10 @@ def run(args: argparse.Namespace) -> int:
             print_json(result)
         else:
             print_records(
-                [(item["value"], item["count"], f"{item['percent']:.2f}%") for item in result["values"]],
+                [
+                    (item["value"], item["count"], f"{item['percent']:.2f}%")
+                    for item in result["values"]
+                ],
                 ("value", "count", "percent"),
             )
         return 0

@@ -24,7 +24,11 @@ def frequencies(table: Table, column: str, *, limit: int | None = 20) -> dict[st
         "non_empty": total,
         "unique": len(counts),
         "values": [
-            {"value": value, "count": count, "percent": round(count * 100 / total, 2) if total else 0.0}
+            {
+                "value": value,
+                "count": count,
+                "percent": round(count * 100 / total, 2) if total else 0.0,
+            }
             for value, count in ordered
         ],
     }
@@ -71,7 +75,14 @@ def group_by(
                 )
             numeric = [number for number in numbers if number is not None]
             total = sum(numeric)
-            record["value"] = total if operation == "sum" else total / len(numeric) if numeric else None
+            record["value"] = (
+                total if operation == "sum" else total / len(numeric) if numeric else None
+            )
         result_rows.append(record)
 
-    return {"keys": keys, "operation": operation, "value_column": value_column, "groups": result_rows}
+    return {
+        "keys": keys,
+        "operation": operation,
+        "value_column": value_column,
+        "groups": result_rows,
+    }

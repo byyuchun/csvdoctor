@@ -12,12 +12,7 @@ from csvdoctor.io import read_table
 def orders(tmp_path):
     path = tmp_path / "orders.csv"
     path.write_text(
-        "country,channel,amount\n"
-        "US,web,10\n"
-        "US,web,20\n"
-        "US,api,\n"
-        "CA,web,5\n"
-        "CA,api,15\n",
+        "country,channel,amount\nUS,web,10\nUS,web,20\nUS,api,\nCA,web,5\nCA,api,15\n",
         encoding="utf-8",
     )
     return path

@@ -158,6 +158,26 @@ csvdoctor join orders.csv customers.csv --left-on customer_id --right-on id \
 
 `--how` supports `inner` (default), `left`, `right`, and `outer`. Rows follow left-file order; unmatched right rows are appended for right and outer joins. The right key is omitted from the output, and unmatched fields are empty. Duplicate keys on the right intentionally produce multiple matches. If other column names collide, set `--left-prefix` or `--right-prefix`; the command fails rather than silently overwriting data.
 
+## Frequencies and grouped aggregates
+
+Inspect categorical distributions with `freq`:
+
+```bash
+csvdoctor freq people.csv --column country --top 10
+csvdoctor freq people.csv --column country --format json
+```
+
+Values are ordered by descending count and then alphabetically. Empty cells are excluded, and percentages use non-empty values as the denominator. `--top 0` includes every distinct value.
+
+Use `groupby` for summaries by one or more comma-separated columns:
+
+```bash
+csvdoctor groupby orders.csv --by country --operation sum --value-column amount
+csvdoctor groupby orders.csv --by country,channel --operation unique --value-column customer_id
+```
+
+Operations are `count` (rows per group), `unique` (distinct non-empty values), `sum`, and `mean`. Sum and mean reject non-numeric non-empty values. Both commands support text tables and JSON.
+
 ## Development
 
 ```bash
