@@ -13,6 +13,7 @@ from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
 from csvdoctor.io import read_table, write_table
+from csvdoctor.join import join_tables
 from csvdoctor.output import print_json, print_records
 from csvdoctor.profile import profile_table
 from csvdoctor.query import filter_rows, parse_condition, sort_rows
@@ -133,6 +134,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="comma-separated columns whose values identify a duplicate row",
     )
     clean_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
+
+    join_parser = subparsers.add_parser("join", help="join two CSV files on matching keys")
+    join_parser.add_argument("left_path", help="left CSV file")
+    join_parser.add_argument("right_path", help="right CSV file")
+    join_parser.add_argument("--left-on", required=True, help="left key column")
+    join_parser.add_argument("--right-on", help="right key column (default: --left-on)")
+    join_parser.add_argument("--how", choices=("inner", "left", "right", "outer"), default="inner")
+    join_parser.add_argument("--left-prefix", default="", help="prefix all left column names")
+    join_parser.add_argument("--right-prefix", default="", help="prefix remaining right columns")
+    join_parser.add_argument("--encoding", default="utf-8-sig", help="input encoding")
+    join_parser.add_argument("--delimiter", default=",", help="one-character field delimiter")
+    join_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
     return parser
 
 
@@ -302,6 +315,25 @@ def run(args: argparse.Namespace) -> int:
                 f"# removed {summary['rows_removed_duplicates']} duplicate row(s)",
                 file=sys.stderr,
             )
+        return 0
+    if args.command == "join":
+        left = read_table(args.left_path, encoding=args.encoding, delimiter=args.delimiter)
+        right = read_table(args.right_path, encoding=args.encoding, delimiter=args.delimiter)
+        table, summary = join_tables(
+            left,
+            right,
+            left_on=args.left_on,
+            right_on=args.right_on or args.left_on,
+            how=args.how,
+            left_prefix=args.left_prefix,
+            right_prefix=args.right_prefix,
+        )
+        if args.output:
+            with open(args.output, "w", encoding="utf-8", newline="") as output:
+                write_table(table, output)
+        else:
+            write_table(table)
+        print(f"# {summary['output_rows']} joined row(s)", file=sys.stderr)
         return 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 
