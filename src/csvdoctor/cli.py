@@ -155,7 +155,11 @@ def run(args: argparse.Namespace) -> int:
             for difference in result["differences"]:
                 location = f":{difference['row']}" if "row" in difference else ""
                 print(f"{result['source']}{location}: {difference['message']}")
-            print("schema valid" if result["valid"] else f"{result['difference_count']} schema difference(s)")
+            print(
+                "schema valid"
+                if result["valid"]
+                else f"{result['difference_count']} schema difference(s)"
+            )
         return 0 if result["valid"] else 1
     raise CsvDoctorError(f"unknown command: {args.command}")
 
