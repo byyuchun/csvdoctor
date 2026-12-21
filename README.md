@@ -112,6 +112,17 @@ csvdoctor diff baseline.csv current.csv --fail-on-change
 
 With `--key`, rows are matched by a unique, non-empty key and the report identifies added, removed, and changed rows and fields. Without a key, complete rows are compared as a multiset, which also accounts for duplicate rows. Added and removed columns are always reported. The normal exit status is `0`; `--fail-on-change` returns `1` when data or schema changes are detected.
 
+## Column transforms
+
+Project, remove, and rename columns in one streaming-friendly command (the current implementation loads rows into memory):
+
+```bash
+csvdoctor transform people.csv --select id,email,country > contact.csv
+csvdoctor transform people.csv --drop internal_note --rename email=contact_email -o clean.csv
+```
+
+`--select` controls both inclusion and order, while `--drop` removes named columns. They cannot be combined. Repeat `--rename OLD=NEW` for multiple renames; unknown columns, duplicate selections, empty names, and rename collisions are rejected before output is written. CSV quoting and the input delimiter are preserved.
+
 ## Development
 
 ```bash
