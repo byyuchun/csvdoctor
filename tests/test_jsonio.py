@@ -32,10 +32,7 @@ def test_json_array_to_csv_cli(tmp_path):
     source = tmp_path / "data.json"
     output = tmp_path / "data.csv"
     source.write_text('[{"a": 1, "b": true}, {"a": 2}]', encoding="utf-8")
-    assert (
-        main(["convert", str(source), "--from", "json", "--to", "csv", "-o", str(output)])
-        == 0
-    )
+    assert main(["convert", str(source), "--from", "json", "--to", "csv", "-o", str(output)]) == 0
     table = read_table(output)
     assert table.columns == ["a", "b"]
     assert table.rows == [["1", "true"], ["2", ""]]
