@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 
 from csvdoctor import __version__
+from csvdoctor.aggregate import frequencies, group_by
 from csvdoctor.clean import clean_table
 from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
@@ -146,6 +147,23 @@ def build_parser() -> argparse.ArgumentParser:
     join_parser.add_argument("--encoding", default="utf-8-sig", help="input encoding")
     join_parser.add_argument("--delimiter", default=",", help="one-character field delimiter")
     join_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
+
+    freq_parser = subparsers.add_parser("freq", help="show most common values in a column")
+    add_input_arguments(freq_parser)
+    freq_parser.add_argument("--column", required=True, help="column to count")
+    freq_parser.add_argument(
+        "--top", type=int, default=20, help="maximum values to show; 0 means all"
+    )
+    add_format_argument(freq_parser)
+
+    group_parser = subparsers.add_parser("groupby", help="aggregate rows by one or more columns")
+    add_input_arguments(group_parser)
+    group_parser.add_argument("--by", required=True, help="comma-separated grouping columns")
+    group_parser.add_argument(
+        "--operation", choices=("count", "unique", "sum", "mean"), default="count"
+    )
+    group_parser.add_argument("--value-column", help="column for unique, sum, or mean")
+    add_format_argument(group_parser)
     return parser
 
 
@@ -334,6 +352,42 @@ def run(args: argparse.Namespace) -> int:
         else:
             write_table(table)
         print(f"# {summary['output_rows']} joined row(s)", file=sys.stderr)
+        return 0
+    if args.command == "freq":
+        if args.top < 0:
+            raise CsvDoctorError("--top must not be negative")
+        table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        result = frequencies(table, args.column, limit=args.top or None)
+        if args.format == "json":
+            print_json(result)
+        else:
+            print_records(
+                [
+                    (item["value"], item["count"], f"{item['percent']:.2f}%")
+                    for item in result["values"]
+                ],
+                ("value", "count", "percent"),
+            )
+        return 0
+    if args.command == "groupby":
+        table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        result = group_by(
+            table,
+            args.by.split(","),
+            value_column=args.value_column,
+            operation=args.operation,
+        )
+        if args.format == "json":
+            print_json(result)
+        else:
+            rows = [
+                tuple(record[name] for name in result["keys"]) + (record["rows"], record["value"])
+                for record in result["groups"]
+            ]
+            print_records(
+                rows,
+                tuple(result["keys"]) + ("rows", args.operation),
+            )
         return 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 
