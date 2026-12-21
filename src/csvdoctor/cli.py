@@ -11,6 +11,7 @@ from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
 from csvdoctor.io import read_table
 from csvdoctor.output import print_json, print_records
+from csvdoctor.profile import profile_table
 
 
 def add_input_arguments(parser: argparse.ArgumentParser) -> None:
@@ -36,6 +37,10 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser = subparsers.add_parser("inspect", help="show CSV dimensions and column names")
     add_input_arguments(inspect_parser)
     add_format_argument(inspect_parser)
+
+    profile_parser = subparsers.add_parser("profile", help="profile column types and statistics")
+    add_input_arguments(profile_parser)
+    add_format_argument(profile_parser)
     return parser
 
 
@@ -56,6 +61,25 @@ def run(args: argparse.Namespace) -> int:
                 [(index, name) for index, name in enumerate(table.columns, start=1)],
                 ("#", "column"),
             )
+        return 0
+    if args.command == "profile":
+        table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        result = profile_table(table)
+        if args.format == "json":
+            print_json(result)
+        else:
+            rows = [
+                (
+                    column["name"],
+                    column["type"],
+                    column["empty"],
+                    column["unique"],
+                    column.get("min", ""),
+                    column.get("max", ""),
+                )
+                for column in result["columns"]
+            ]
+            print_records(rows, ("column", "type", "empty", "unique", "min", "max"))
         return 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 

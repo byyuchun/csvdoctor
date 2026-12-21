@@ -50,6 +50,17 @@ JSON output is stable and suitable for scripts:
 
 Use `--encoding` for non-UTF-8 files and `--delimiter` for files such as semicolon-separated exports. UTF-8 byte-order marks are stripped automatically. Malformed quoting, undecodable input, and rows with the wrong number of fields produce a nonzero exit status and a readable error on stderr.
 
+## Profiles
+
+`profile` infers integer, decimal, boolean, date, datetime, and string columns while ignoring empty values for type inference. It also reports missing-cell counts, distinct non-empty values, extrema, string lengths, and numeric mean/median.
+
+```bash
+csvdoctor profile people.csv
+csvdoctor profile people.csv --format json > profile.json
+```
+
+A column containing both integers and decimals is inferred as `number`; any incompatible value makes it `string`. Statistics are computed from the full input, so profiles are intended for files that fit in memory.
+
 ## Development
 
 ```bash
