@@ -14,6 +14,7 @@ from csvdoctor.inspect import inspect_table
 from csvdoctor.io import read_table, write_table
 from csvdoctor.output import print_json, print_records
 from csvdoctor.profile import profile_table
+from csvdoctor.query import filter_rows, parse_condition, sort_rows
 from csvdoctor.rules import parse_rules
 from csvdoctor.schema import check_schema, infer_schema, load_schema
 from csvdoctor.transform import drop_columns, parse_renames, rename_columns, select_columns
@@ -95,6 +96,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--rename", action="append", default=[], metavar="OLD=NEW", help="rename a column"
     )
     transform_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
+
+    query_parser = subparsers.add_parser("query", help="filter, sort, and limit CSV rows")
+    add_input_arguments(query_parser)
+    query_parser.add_argument(
+        "--where",
+        action="append",
+        default=[],
+        metavar="COLUMN OPERATOR VALUE",
+        help="filter condition; repeat to require all conditions",
+    )
+    query_parser.add_argument("--sort", metavar="COLUMN", help="sort by one column")
+    query_parser.add_argument("--desc", action="store_true", help="descending sort order")
+    query_parser.add_argument("--limit", type=int, help="maximum number of output rows")
+    query_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
     return parser
 
 
@@ -217,6 +232,22 @@ def run(args: argparse.Namespace) -> int:
         renames = parse_renames(args.rename)
         if renames:
             table = rename_columns(table, renames)
+        if args.output:
+            with open(args.output, "w", encoding="utf-8", newline="") as output:
+                write_table(table, output)
+        else:
+            write_table(table)
+        return 0
+    if args.command == "query":
+        if args.limit is not None and args.limit < 0:
+            raise CsvDoctorError("--limit must not be negative")
+        table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        if args.where:
+            table = filter_rows(table, [parse_condition(text) for text in args.where])
+        if args.sort:
+            table = sort_rows(table, args.sort, descending=args.desc)
+        if args.limit is not None:
+            table.rows = table.rows[: args.limit]
         if args.output:
             with open(args.output, "w", encoding="utf-8", newline="") as output:
                 write_table(table, output)
