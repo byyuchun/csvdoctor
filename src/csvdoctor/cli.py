@@ -11,6 +11,7 @@ from csvdoctor import __version__
 from csvdoctor.aggregate import frequencies, group_by
 from csvdoctor.clean import clean_table
 from csvdoctor.config import load_rules_file
+from csvdoctor.dialect import inspect_dialect
 from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
@@ -186,6 +187,15 @@ def build_parser() -> argparse.ArgumentParser:
     convert_parser.add_argument("--output", "-o", help="output file (default: stdout)")
     convert_parser.add_argument("--encoding", default="utf-8-sig", help="CSV input encoding")
     convert_parser.add_argument("--delimiter", default=",", help="CSV input delimiter")
+
+    dialect_parser = subparsers.add_parser("dialect", help="inspect encoding and delimiter")
+    dialect_parser.add_argument("path", help="CSV file to sample")
+    dialect_parser.add_argument("--encoding", default="utf-8-sig", help="preferred encoding")
+    dialect_parser.add_argument(
+        "--fallback-encoding", action="append", default=[], help="encoding to try after preferred"
+    )
+    dialect_parser.add_argument("--sample-bytes", type=int, default=65536)
+    add_format_argument(dialect_parser)
     return parser
 
 
@@ -439,6 +449,21 @@ def run(args: argparse.Namespace) -> int:
                 write_json(table, output, json_format=args.to, coerce=args.coerce)
         else:
             write_json(table, sys.stdout, json_format=args.to, coerce=args.coerce)
+        return 0
+    if args.command == "dialect":
+        info = inspect_dialect(
+            args.path,
+            encoding=args.encoding,
+            fallbacks=args.fallback_encoding,
+            sample_bytes=args.sample_bytes,
+        )
+        result = info.as_dict()
+        if args.format == "json":
+            print_json(result)
+        else:
+            print(f"encoding: {result['encoding']}")
+            print(f"delimiter: {result['delimiter_name']} ({result['delimiter']!r})")
+            print(f"sampled bytes: {result['sample_bytes']}")
         return 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 
