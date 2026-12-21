@@ -15,6 +15,7 @@ from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
 from csvdoctor.io import read_table, write_table
 from csvdoctor.join import join_tables
+from csvdoctor.jsonio import read_json, write_json
 from csvdoctor.output import print_json, print_records
 from csvdoctor.profile import profile_table
 from csvdoctor.query import filter_rows, parse_condition, sort_rows
@@ -164,6 +165,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     group_parser.add_argument("--value-column", help="column for unique, sum, or mean")
     add_format_argument(group_parser)
+
+    convert_parser = subparsers.add_parser("convert", help="convert between CSV and JSON")
+    convert_parser.add_argument("path", help="input CSV or JSON file")
+    convert_parser.add_argument("--from", dest="from_format", choices=("csv", "json", "jsonl"), default="csv")
+    convert_parser.add_argument("--to", choices=("csv", "json", "jsonl"), required=True)
+    convert_parser.add_argument("--coerce", action="store_true", help="emit numeric and boolean JSON values")
+    convert_parser.add_argument("--output", "-o", help="output file (default: stdout)")
+    convert_parser.add_argument("--encoding", default="utf-8-sig", help="CSV input encoding")
+    convert_parser.add_argument("--delimiter", default=",", help="CSV input delimiter")
     return parser
 
 
@@ -388,6 +398,23 @@ def run(args: argparse.Namespace) -> int:
                 rows,
                 tuple(result["keys"]) + ("rows", args.operation),
             )
+        return 0
+    if args.command == "convert":
+        if args.from_format == "csv":
+            table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        else:
+            table = read_json(args.path, json_format=args.from_format)
+        if args.to == "csv":
+            if args.output:
+                with open(args.output, "w", encoding="utf-8", newline="") as output:
+                    write_table(table, output)
+            else:
+                write_table(table)
+        elif args.output:
+            with open(args.output, "w", encoding="utf-8") as output:
+                write_json(table, output, json_format=args.to, coerce=args.coerce)
+        else:
+            write_json(table, sys.stdout, json_format=args.to, coerce=args.coerce)
         return 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 
