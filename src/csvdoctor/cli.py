@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from csvdoctor import __version__
 from csvdoctor.aggregate import frequencies, group_by
 from csvdoctor.clean import clean_table
+from csvdoctor.config import load_rules_file
 from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
@@ -63,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="COLUMN:KIND[=ARGUMENT]",
         help="validation rule; repeat for multiple columns and checks",
     )
+    validate_parser.add_argument("--rules-file", help="JSON or TOML file containing rules")
     validate_parser.add_argument(
         "--max-violations",
         type=int,
@@ -221,8 +223,12 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "validate":
         if args.max_violations < 0:
             raise CsvDoctorError("--max-violations must not be negative")
+        if not args.rule and not args.rules_file:
+            raise CsvDoctorError("provide at least one --rule or --rules-file")
         table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
         rules = parse_rules(args.rule)
+        if args.rules_file:
+            rules.extend(load_rules_file(args.rules_file))
         result = validate_table(table, rules, max_violations=args.max_violations)
         if args.format == "json":
             print_json(result)
