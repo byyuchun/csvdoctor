@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 
 from csvdoctor import __version__
+from csvdoctor.clean import clean_table
 from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
@@ -110,6 +111,28 @@ def build_parser() -> argparse.ArgumentParser:
     query_parser.add_argument("--desc", action="store_true", help="descending sort order")
     query_parser.add_argument("--limit", type=int, help="maximum number of output rows")
     query_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
+
+    clean_parser = subparsers.add_parser("clean", help="normalize cells and remove duplicate rows")
+    add_input_arguments(clean_parser)
+    clean_parser.add_argument("--trim", action="store_true", help="trim every column")
+    clean_parser.add_argument("--trim-column", action="append", default=[], help="trim one column")
+    clean_parser.add_argument(
+        "--empty-alias",
+        action="append",
+        default=[],
+        metavar="VALUE",
+        help="replace an exact missing-value alias with an empty cell; repeatable",
+    )
+    clean_parser.add_argument(
+        "--dedupe",
+        action="store_true",
+        help="remove identical complete rows, keeping the first occurrence",
+    )
+    clean_parser.add_argument(
+        "--dedupe-key",
+        help="comma-separated columns whose values identify a duplicate row",
+    )
+    clean_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
     return parser
 
 
@@ -253,6 +276,32 @@ def run(args: argparse.Namespace) -> int:
                 write_table(table, output)
         else:
             write_table(table)
+        return 0
+    if args.command == "clean":
+        if args.dedupe and args.dedupe_key:
+            raise CsvDoctorError("--dedupe and --dedupe-key cannot be used together")
+        table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        if args.dedupe_key:
+            dedupe_columns = args.dedupe_key.split(",")
+        else:
+            dedupe_columns = [] if args.dedupe else None
+        table, summary = clean_table(
+            table,
+            trim=args.trim,
+            trim_columns=args.trim_column,
+            empty_aliases=args.empty_alias,
+            deduplicate_columns=dedupe_columns,
+        )
+        if args.output:
+            with open(args.output, "w", encoding="utf-8", newline="") as output:
+                write_table(table, output)
+        else:
+            write_table(table)
+        if summary["rows_removed_duplicates"]:
+            print(
+                f"# removed {summary['rows_removed_duplicates']} duplicate row(s)",
+                file=sys.stderr,
+            )
         return 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 

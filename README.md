@@ -135,6 +135,17 @@ csvdoctor query people.csv --where 'name startswith A' -o filtered.csv
 
 Operators are `=`, `!=`, `>`, `>=`, `<`, `<=`, `contains`, `startswith`, and `~=` (regular-expression search). Put spaces around the operator. Numeric ordering is used when both values are finite numbers; otherwise comparison is lexical. Repeat `--where` to require every condition. Empty sort values appear last in either direction, and `--limit` is applied after filtering and sorting.
 
+## Cleaning
+
+Normalize messy exports before validation or loading:
+
+```bash
+csvdoctor clean raw.csv --trim --empty-alias N/A --empty-alias NULL --dedupe -o clean.csv
+csvdoctor clean versions.csv --trim-column id --dedupe-key id -o latest-id.csv
+```
+
+Trimming happens before missing-value normalization and deduplication, so ` Ada ` and `Ada` become duplicates. Use `--trim` for every column or repeat `--trim-column` for selected columns. `--dedupe` compares complete rows; `--dedupe-key id,email` compares only those columns. The first occurrence is retained and the number removed is written to stderr, keeping stdout as valid CSV.
+
 ## Development
 
 ```bash
