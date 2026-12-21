@@ -88,6 +88,18 @@ Supported rules:
 
 Violations include the CSV line number (the header is line 1), column, rule, and a readable message. Empty values skip every rule except `required`. Use `--format json` for machine-readable reports and `--max-violations` to limit the details without changing the total failure count.
 
+## Schema contracts
+
+Infer a reusable JSON schema from a known-good export, commit it, and check future files for column and type drift:
+
+```bash
+csvdoctor schema infer people.csv --output people.schema.json
+csvdoctor schema check new-people.csv --schema people.schema.json
+csvdoctor schema check new-people.csv --schema people.schema.json --format json
+```
+
+Inference produces `schema_version: 1` and one field per column. Set `"required": true` on a field to reject empty cells as well. Checking reports missing columns, unexpected columns, missing required values, and incompatible values; it exits `1` when differences are found. A `number` field accepts both integers and decimal values.
+
 ## Development
 
 ```bash

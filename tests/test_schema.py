@@ -27,13 +27,12 @@ def test_schema_round_trip_and_drift_detection(tmp_path, capsys):
     assert main(["schema", "infer", str(source), "--output", str(schema_path)]) == 0
     assert schema_path.exists()
     assert main(["schema", "check", str(source), "--schema", str(schema_path)]) == 0
+    capsys.readouterr()
 
     drifted = tmp_path / "drifted.csv"
     drifted.write_text("id,age,extra\n1,old,x\n", encoding="utf-8")
     assert (
-        main(
-            ["schema", "check", str(drifted), "--schema", str(schema_path), "--format", "json"]
-        )
+        main(["schema", "check", str(drifted), "--schema", str(schema_path), "--format", "json"])
         == 1
     )
     report = json.loads(capsys.readouterr().out)
@@ -49,7 +48,7 @@ def test_missing_required_column_and_value(tmp_path):
         ]
     }
     path = tmp_path / "data.csv"
-    path.write_text("id\n\n", encoding="utf-8")
+    path.write_text('id\n""\n', encoding="utf-8")
     report = check_schema(read_table(path), schema)
     assert report["valid"] is False
     assert [item["kind"] for item in report["differences"]] == [
