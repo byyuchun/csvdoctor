@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 
@@ -13,6 +14,7 @@ from csvdoctor.io import read_table
 from csvdoctor.output import print_json, print_records
 from csvdoctor.profile import profile_table
 from csvdoctor.rules import parse_rules
+from csvdoctor.schema import check_schema, infer_schema, load_schema
 from csvdoctor.validation import validate_table
 
 
@@ -61,6 +63,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="maximum violations included in the report (default: 100)",
     )
     add_format_argument(validate_parser)
+
+    schema_parser = subparsers.add_parser("schema", help="infer or check a JSON data contract")
+    schema_subparsers = schema_parser.add_subparsers(dest="schema_command", required=True)
+    schema_infer = schema_subparsers.add_parser("infer", help="infer a schema from observed data")
+    add_input_arguments(schema_infer)
+    schema_infer.add_argument("--output", help="write schema to this file instead of stdout")
+    schema_check = schema_subparsers.add_parser("check", help="check data against a saved schema")
+    add_input_arguments(schema_check)
+    schema_check.add_argument("--schema", required=True, help="JSON schema file")
+    add_format_argument(schema_check)
     return parser
 
 
@@ -122,6 +134,28 @@ def run(args: argparse.Namespace) -> int:
             )
             if result["truncated"]:
                 print("report truncated; use --max-violations to include more")
+        return 0 if result["valid"] else 1
+    if args.command == "schema":
+        table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        if args.schema_command == "infer":
+            schema = infer_schema(table)
+            if args.output:
+                with open(args.output, "w", encoding="utf-8") as output:
+                    json.dump(schema, output, ensure_ascii=False, indent=2)
+                    output.write("\n")
+                print(f"wrote {len(schema['columns'])} column(s) to {args.output}")
+            else:
+                print_json(schema)
+            return 0
+        schema = load_schema(args.schema)
+        result = check_schema(table, schema)
+        if args.format == "json":
+            print_json(result)
+        else:
+            for difference in result["differences"]:
+                location = f":{difference['row']}" if "row" in difference else ""
+                print(f"{result['source']}{location}: {difference['message']}")
+            print("schema valid" if result["valid"] else f"{result['difference_count']} schema difference(s)")
         return 0 if result["valid"] else 1
     raise CsvDoctorError(f"unknown command: {args.command}")
 
