@@ -11,11 +11,12 @@ from csvdoctor import __version__
 from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
-from csvdoctor.io import read_table
+from csvdoctor.io import read_table, write_table
 from csvdoctor.output import print_json, print_records
 from csvdoctor.profile import profile_table
 from csvdoctor.rules import parse_rules
 from csvdoctor.schema import check_schema, infer_schema, load_schema
+from csvdoctor.transform import drop_columns, parse_renames, rename_columns, select_columns
 from csvdoctor.validation import validate_table
 
 
@@ -85,6 +86,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--fail-on-change", action="store_true", help="exit 1 when any difference is found"
     )
     add_format_argument(diff_parser)
+
+    transform_parser = subparsers.add_parser("transform", help="select, drop, or rename columns")
+    add_input_arguments(transform_parser)
+    transform_parser.add_argument("--select", help="comma-separated columns in output order")
+    transform_parser.add_argument("--drop", help="comma-separated columns to remove")
+    transform_parser.add_argument(
+        "--rename", action="append", default=[], metavar="OLD=NEW", help="rename a column"
+    )
+    transform_parser.add_argument("--output", "-o", help="output CSV file (default: stdout)")
     return parser
 
 
@@ -196,6 +206,23 @@ def run(args: argparse.Namespace) -> int:
                     else:
                         print(f"key {change['key']!r}: {change['kind']}")
         return 1 if args.fail_on_change and result["changed"] else 0
+    if args.command == "transform":
+        if bool(args.select) and bool(args.drop):
+            raise CsvDoctorError("--select and --drop cannot be used together")
+        table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
+        if args.select:
+            table = select_columns(table, args.select.split(","))
+        elif args.drop:
+            table = drop_columns(table, args.drop.split(","))
+        renames = parse_renames(args.rename)
+        if renames:
+            table = rename_columns(table, renames)
+        if args.output:
+            with open(args.output, "w", encoding="utf-8", newline="") as output:
+                write_table(table, output)
+        else:
+            write_table(table)
+        return 0
     raise CsvDoctorError(f"unknown command: {args.command}")
 
 
