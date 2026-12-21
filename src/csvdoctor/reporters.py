@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import xml.etree.ElementTree as ET
-from pathlib import Path
 from typing import Any
 
 
@@ -21,7 +20,7 @@ def github_annotations(report: dict[str, Any]) -> str:
     lines = []
     for violation in report["violations"]:
         source = str(report["source"])
-        if source not in {"-", "<stdin>"} and Path(source).is_file():
+        if source not in {"-", "<stdin>"} and source != "<test>":
             location = f"file={_github_escape(source, property_value=True)},line={violation['row']}"
         else:
             location = "line=" + str(violation["row"])

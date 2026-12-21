@@ -100,11 +100,15 @@ def test_successful_junit_has_no_failures(tmp_path):
     path = tmp_path / "good.csv"
     path.write_text("id\n1\n")
     assert main(["validate", str(path), "--rule", "id:required", "--format", "junit"]) == 0
-    root = ET.fromstring(junit_xml({
-        "source": str(path),
-        "rules_checked": 1,
-        "violations": [],
-        "truncated": False,
-    }))
+    root = ET.fromstring(
+        junit_xml(
+            {
+                "source": str(path),
+                "rules_checked": 1,
+                "violations": [],
+                "truncated": False,
+            }
+        )
+    )
     assert root.attrib["failures"] == "0"
     assert len(root.findall("testcase")) == 1
