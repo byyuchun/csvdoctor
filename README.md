@@ -61,6 +61,33 @@ csvdoctor profile people.csv --format json > profile.json
 
 A column containing both integers and decimals is inferred as `number`; any incompatible value makes it `string`. Statistics are computed from the full input, so profiles are intended for files that fit in memory.
 
+## Validation
+
+Repeat `--rule` to check a file. The command exits `1` when any rule fails and `2` for invalid arguments, missing columns, or unreadable CSV, making it suitable for CI.
+
+```bash
+csvdoctor validate people.csv \
+  --rule 'id:unique' \
+  --rule 'email:required' \
+  --rule 'age:min=18' \
+  --rule 'country:allowed=US,CA' \
+  --rule 'email:regex=^[^@]+@example\.com$'
+```
+
+Supported rules:
+
+| Rule | Argument | Behavior |
+| --- | --- | --- |
+| `required` | none | Reject empty cells |
+| `unique` | none | Reject duplicate non-empty values |
+| `min_length`, `max_length` | integer | Check character length |
+| `min`, `max` | number | Check numeric bounds and reject non-numeric values |
+| `regex` | regular expression | Search for a matching pattern |
+| `allowed` | comma-separated values | Restrict values to a categorical set |
+| `type` | `integer`, `number`, `boolean`, `date`, `datetime`, or `string` | Check inferred value type |
+
+Violations include the CSV line number (the header is line 1), column, rule, and a readable message. Empty values skip every rule except `required`. Use `--format json` for machine-readable reports and `--max-violations` to limit the details without changing the total failure count.
+
 ## Development
 
 ```bash
