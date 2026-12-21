@@ -11,10 +11,7 @@ def normalize_empty_values(table: Table, aliases: list[str], replacement: str = 
     """Replace exact missing-value aliases in all columns."""
 
     alias_set = set(aliases)
-    rows = [
-        [replacement if value in alias_set else value for value in row]
-        for row in table.rows
-    ]
+    rows = [[replacement if value in alias_set else value for value in row] for row in table.rows]
     return Table(table.columns.copy(), rows, table.source, table.delimiter, table.encoding)
 
 
@@ -50,9 +47,7 @@ def deduplicate(table: Table, columns: list[str] | None = None) -> tuple[Table, 
             continue
         seen.add(identity)
         rows.append(row.copy())
-    result = Table(
-        table.columns.copy(), rows, table.source, table.delimiter, table.encoding
-    )
+    result = Table(table.columns.copy(), rows, table.source, table.delimiter, table.encoding)
     return result, len(table.rows) - len(rows)
 
 
@@ -68,7 +63,7 @@ def clean_table(
 
     removed = 0
     if trim or trim_columns:
-        table = trim_values(table, trim_columns)
+        table = trim_values(table, trim_columns or None)
     if empty_aliases:
         table = normalize_empty_values(table, empty_aliases)
     if deduplicate_columns is not None:

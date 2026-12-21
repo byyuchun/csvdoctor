@@ -1,4 +1,4 @@
-from csvdoctor.clean import clean_table, deduplicate, normalize_empty_values, trim_values
+from csvdoctor.clean import deduplicate, normalize_empty_values, trim_values
 from csvdoctor.cli import main
 from csvdoctor.io import read_table
 

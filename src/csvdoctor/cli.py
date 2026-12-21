@@ -281,7 +281,10 @@ def run(args: argparse.Namespace) -> int:
         if args.dedupe and args.dedupe_key:
             raise CsvDoctorError("--dedupe and --dedupe-key cannot be used together")
         table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
-        dedupe_columns = args.dedupe_key.split(",") if args.dedupe_key else ([] if args.dedupe else None)
+        if args.dedupe_key:
+            dedupe_columns = args.dedupe_key.split(",")
+        else:
+            dedupe_columns = [] if args.dedupe else None
         table, summary = clean_table(
             table,
             trim=args.trim,
