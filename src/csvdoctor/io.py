@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -52,16 +53,28 @@ def read_table(
     character, matching the restrictions of Python's CSV parser.
     """
 
-    if len(delimiter) != 1:
-        raise TableReadError("--delimiter must be exactly one character")
+    if delimiter != "auto" and len(delimiter) != 1:
+        raise TableReadError("--delimiter must be one character or 'auto'")
 
     close_stream = source != "-"
     try:
         if close_stream:
+            if delimiter == "auto":
+                from csvdoctor.dialect import sniff_delimiter, read_sample
+
+                sample, _, _ = read_sample(source, encoding=encoding)
+                delimiter = sniff_delimiter(sample)
             with Path(source).open("r", encoding=encoding, newline="") as stream:
                 return parse_table(stream, source, delimiter=delimiter, encoding=encoding)
-        return parse_table(sys.stdin, source, delimiter=delimiter, encoding=encoding)
-    except UnicodeError as exc:
+        if delimiter == "auto":
+            from csvdoctor.dialect import sniff_delimiter
+
+            text = sys.stdin.read()
+            delimiter = sniff_delimiter(text)
+            return parse_table(
+                io.StringIO(text), source, delimiter=delimiter, encoding=encoding
+            )
+        return parse_table(sys.stdin, source, delimiter=delimiter, encoding=encoding)    except UnicodeError as exc:
         raise TableReadError(f"{source}: cannot decode input as {encoding}: {exc}") from exc
     except csv.Error as exc:
         raise TableReadError(f"{source}: invalid CSV: {exc}") from exc
