@@ -123,6 +123,18 @@ csvdoctor transform people.csv --drop internal_note --rename email=contact_email
 
 `--select` controls both inclusion and order, while `--drop` removes named columns. They cannot be combined. Repeat `--rename OLD=NEW` for multiple renames; unknown columns, duplicate selections, empty names, and rename collisions are rejected before output is written. CSV quoting and the input delimiter are preserved.
 
+## Filter, sort, and limit
+
+Use `query` for safe, declarative row selection. Conditions are parsed as data, never passed to Python `eval`.
+
+```bash
+csvdoctor query people.csv --where 'age >= 18' --where 'country = US'
+csvdoctor query people.csv --where 'email ~= @example\.com$' --sort joined --desc --limit 100
+csvdoctor query people.csv --where 'name startswith A' -o filtered.csv
+```
+
+Operators are `=`, `!=`, `>`, `>=`, `<`, `<=`, `contains`, `startswith`, and `~=` (regular-expression search). Put spaces around the operator. Numeric ordering is used when both values are finite numbers; otherwise comparison is lexical. Repeat `--where` to require every condition. Empty sort values appear last in either direction, and `--limit` is applied after filtering and sorting.
+
 ## Development
 
 ```bash

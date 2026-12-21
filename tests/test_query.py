@@ -10,11 +10,7 @@ from csvdoctor.query import filter_rows, parse_condition, sort_rows
 def people(tmp_path):
     path = tmp_path / "people.csv"
     path.write_text(
-        "id,name,age,country\n"
-        "1,Ada,36,UK\n"
-        "2,Grace,41,US\n"
-        "3,Alan,,UK\n"
-        "4,Margaret,36,US\n"
+        "id,name,age,country\n1,Ada,36,UK\n2,Grace,41,US\n3,Alan,,UK\n4,Margaret,36,US\n"
     )
     return path
 
@@ -28,9 +24,7 @@ def test_conjunctive_numeric_and_text_filters(people):
 
 def test_contains_startswith_not_equal_and_regex(people):
     table = read_table(people)
-    assert [r[0] for r in filter_rows(table, [parse_condition("name contains ra")]).rows] == [
-        "2"
-    ]
+    assert [r[0] for r in filter_rows(table, [parse_condition("name contains ra")]).rows] == ["2"]
     assert [r[0] for r in filter_rows(table, [parse_condition("name startswith A")]).rows] == [
         "1",
         "3",
