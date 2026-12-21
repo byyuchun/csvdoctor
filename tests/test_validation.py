@@ -4,9 +4,9 @@ import pytest
 
 from csvdoctor.cli import main
 from csvdoctor.errors import ColumnNotFoundError, ValidationConfigError
+from csvdoctor.io import read_table
 from csvdoctor.rules import parse_rule
 from csvdoctor.validation import validate_table
-from csvdoctor.io import read_table
 
 
 @pytest.fixture

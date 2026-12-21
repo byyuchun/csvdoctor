@@ -52,7 +52,9 @@ def validate_table(
         index = table.column_index(rule.column)
         seen: set[str] = set()
         pattern = re.compile(rule.argument) if rule.kind == "regex" and rule.argument else None
-        allowed = set(rule.argument.split(",")) if rule.kind == "allowed" and rule.argument else set()
+        allowed = (
+            set(rule.argument.split(",")) if rule.kind == "allowed" and rule.argument else set()
+        )
 
         for row_offset, row in enumerate(table.rows):
             value = row[index]

@@ -49,7 +49,7 @@ def parse_rule(text: str) -> Rule:
         raise ValidationConfigError(f"rule {kind!r} requires an argument")
     if kind not in ARGUMENT_RULES and equals:
         raise ValidationConfigError(f"rule {kind!r} does not take an argument")
-    if not argument:
+    if equals and not argument:
         raise ValidationConfigError(f"rule {kind!r} has an empty argument")
     if kind in {"min_length", "max_length"}:
         try:
@@ -68,7 +68,14 @@ def parse_rule(text: str) -> Rule:
             re.compile(argument)
         except re.error as exc:
             raise ValidationConfigError(f"invalid regular expression: {exc}") from exc
-    if kind == "type" and argument not in {"integer", "number", "boolean", "date", "datetime", "string"}:
+    if kind == "type" and argument not in {
+        "integer",
+        "number",
+        "boolean",
+        "date",
+        "datetime",
+        "string",
+    }:
         raise ValidationConfigError(f"unsupported type {argument!r}")
     return Rule(column=column, kind=kind, argument=argument if equals else None)
 
