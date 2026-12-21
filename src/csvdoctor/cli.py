@@ -67,6 +67,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate_parser.add_argument("--rules-file", help="JSON or TOML file containing rules")
     validate_parser.add_argument(
+        "--min-rows",
+        type=int,
+        default=0,
+        help="fail when the CSV has fewer than this many data rows",
+    )
+    validate_parser.add_argument(
         "--max-violations",
         type=int,
         default=100,
@@ -239,13 +245,17 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "validate":
         if args.max_violations < 0:
             raise CsvDoctorError("--max-violations must not be negative")
+        if args.min_rows < 0:
+            raise CsvDoctorError("--min-rows must not be negative")
         if not args.rule and not args.rules_file:
             raise CsvDoctorError("provide at least one --rule or --rules-file")
         table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)
         rules = parse_rules(args.rule)
         if args.rules_file:
             rules.extend(load_rules_file(args.rules_file))
-        result = validate_table(table, rules, max_violations=args.max_violations)
+        result = validate_table(
+            table, rules, max_violations=args.max_violations, min_rows=args.min_rows
+        )
         if args.format in {"json", "github", "junit"}:
             rendered = write_report(result, args.format)
             if rendered:

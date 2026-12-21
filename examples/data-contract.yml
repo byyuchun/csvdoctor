@@ -1,0 +1,17 @@
+name: data-contract-example
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install csvdoctor
+      - name: Validate CSV data
+        run: csvdoctor validate people.csv --rules-file examples/people-rules.toml --format github
