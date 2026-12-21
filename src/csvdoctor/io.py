@@ -60,7 +60,7 @@ def read_table(
     try:
         if close_stream:
             if delimiter == "auto":
-                from csvdoctor.dialect import sniff_delimiter, read_sample
+                from csvdoctor.dialect import read_sample, sniff_delimiter
 
                 sample, _, _ = read_sample(source, encoding=encoding)
                 delimiter = sniff_delimiter(sample)
@@ -71,10 +71,9 @@ def read_table(
 
             text = sys.stdin.read()
             delimiter = sniff_delimiter(text)
-            return parse_table(
-                io.StringIO(text), source, delimiter=delimiter, encoding=encoding
-            )
-        return parse_table(sys.stdin, source, delimiter=delimiter, encoding=encoding)    except UnicodeError as exc:
+            return parse_table(io.StringIO(text), source, delimiter=delimiter, encoding=encoding)
+        return parse_table(sys.stdin, source, delimiter=delimiter, encoding=encoding)
+    except UnicodeError as exc:
         raise TableReadError(f"{source}: cannot decode input as {encoding}: {exc}") from exc
     except csv.Error as exc:
         raise TableReadError(f"{source}: invalid CSV: {exc}") from exc

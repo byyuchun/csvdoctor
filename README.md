@@ -50,6 +50,17 @@ JSON output is stable and suitable for scripts:
 
 Use `--encoding` for non-UTF-8 files and `--delimiter` for files such as semicolon-separated exports. UTF-8 byte-order marks are stripped automatically. Malformed quoting, undecodable input, and rows with the wrong number of fields produce a nonzero exit status and a readable error on stderr.
 
+### Encoding and delimiter discovery
+
+Use `--delimiter auto` with any CSV-reading command to infer comma, semicolon, tab, or pipe separators. For legacy exports, inspect a bounded sample and try explicit fallback encodings:
+
+```bash
+csvdoctor dialect export.csv --fallback-encoding latin-1 --format json
+csvdoctor inspect export.csv --encoding latin-1 --delimiter auto
+```
+
+Detection only tries encodings you explicitly list; it never changes global locale settings. Verify the detected dialect before processing an unfamiliar export, especially single-column files where comma is the conservative fallback.
+
 ## Profiles
 
 `profile` infers integer, decimal, boolean, date, datetime, and string columns while ignoring empty values for type inference. It also reports missing-cell counts, distinct non-empty values, extrema, string lengths, and numeric mean/median.

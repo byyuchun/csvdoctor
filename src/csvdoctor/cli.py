@@ -11,8 +11,8 @@ from csvdoctor import __version__
 from csvdoctor.aggregate import frequencies, group_by
 from csvdoctor.clean import clean_table
 from csvdoctor.config import load_rules_file
-from csvdoctor.diff import diff_tables
 from csvdoctor.dialect import inspect_dialect
+from csvdoctor.diff import diff_tables
 from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
 from csvdoctor.io import read_table, write_table
