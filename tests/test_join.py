@@ -26,9 +26,7 @@ def tables(tmp_path):
 )
 def test_join_modes(tables, how, ids):
     left, right = tables
-    result, summary = join_tables(
-        left, right, left_on="id", right_on="person_id", how=how
-    )
+    result, summary = join_tables(left, right, left_on="id", right_on="person_id", how=how)
     id_index = result.column_index("id")
     assert [row[id_index] for row in result.rows] == ids
     assert summary["output_rows"] == len(ids)

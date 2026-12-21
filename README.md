@@ -146,6 +146,18 @@ csvdoctor clean versions.csv --trim-column id --dedupe-key id -o latest-id.csv
 
 Trimming happens before missing-value normalization and deduplication, so ` Ada ` and `Ada` become duplicates. Use `--trim` for every column or repeat `--trim-column` for selected columns. `--dedupe` compares complete rows; `--dedupe-key id,email` compares only those columns. The first occurrence is retained and the number removed is written to stderr, keeping stdout as valid CSV.
 
+## Joins
+
+Combine two exports by key without leaving the shell:
+
+```bash
+csvdoctor join people.csv cities.csv --left-on id --right-on person_id --how left
+csvdoctor join orders.csv customers.csv --left-on customer_id --right-on id \
+  --right-prefix customer_ -o enriched.csv
+```
+
+`--how` supports `inner` (default), `left`, `right`, and `outer`. Rows follow left-file order; unmatched right rows are appended for right and outer joins. The right key is omitted from the output, and unmatched fields are empty. Duplicate keys on the right intentionally produce multiple matches. If other column names collide, set `--left-prefix` or `--right-prefix`; the command fails rather than silently overwriting data.
+
 ## Development
 
 ```bash

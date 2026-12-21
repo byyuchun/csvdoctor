@@ -25,14 +25,12 @@ def join_tables(
 
     left_index = left.column_index(left_on)
     right_index = right.column_index(right_on)
-    right_groups: dict[str, list[tuple[int, list[str]]]] = defaultdict(list)
-    for right_index_in_table, row in enumerate(right.rows):
-        right_groups[row[right_index]].append((right_index_in_table, row))
+    right_groups: dict[str, list[int]] = defaultdict(list)
+    for right_row_index, row in enumerate(right.rows):
+        right_groups[row[right_index]].append(right_row_index)
 
     left_columns = [f"{left_prefix}{name}" for name in left.columns]
-    right_output_columns = [
-        f"{right_prefix}{name}" for name in right.columns if name != right_on
-    ]
+    right_output_columns = [f"{right_prefix}{name}" for name in right.columns if name != right_on]
     output_columns = left_columns + right_output_columns
     if len(set(output_columns)) != len(output_columns):
         raise ValidationConfigError(
@@ -43,22 +41,21 @@ def join_tables(
     matched_right: set[int] = set()
     matched_left = 0
     right_values = [
-        [value for index, value in enumerate(row) if index != right_index]
-        for row in right.rows
+        [value for index, value in enumerate(row) if index != right_index] for row in right.rows
     ]
 
     for left_row in left.rows:
         matches = right_groups.get(left_row[left_index], [])
         if matches:
             matched_left += 1
-            for right_row_index, right_row in matches:
+            for right_row_index in matches:
                 matched_right.add(right_row_index)
                 rows.append(left_row + right_values[right_row_index])
         elif how in {"left", "outer"}:
             rows.append(left_row + [""] * (len(right.columns) - 1))
 
     if how in {"right", "outer"}:
-        for right_row_index, right_row in enumerate(right.rows):
+        for right_row_index in range(len(right.rows)):
             if right_row_index not in matched_right:
                 rows.append([""] * len(left.columns) + right_values[right_row_index])
 
