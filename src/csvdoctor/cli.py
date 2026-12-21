@@ -15,7 +15,9 @@ from csvdoctor.output import print_json, print_records
 
 def add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("path", nargs="?", default="-", help="CSV file (default: standard input)")
-    parser.add_argument("--encoding", default="utf-8-sig", help="input encoding (default: utf-8-sig)")
+    parser.add_argument(
+        "--encoding", default="utf-8-sig", help="input encoding (default: utf-8-sig)"
+    )
     parser.add_argument("--delimiter", default=",", help="one-character field delimiter")
 
 

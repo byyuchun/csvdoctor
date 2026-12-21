@@ -56,42 +56,48 @@ def read_table(
         raise TableReadError("--delimiter must be exactly one character")
 
     close_stream = source != "-"
-    stream: TextIO
     try:
         if close_stream:
-            stream = Path(source).open("r", encoding=encoding, newline="")
-        else:
-            stream = sys.stdin
-        reader = csv.reader(stream, delimiter=delimiter, strict=True)
-        try:
-            columns = next(reader)
-        except StopIteration as exc:
-            raise TableReadError(f"{source}: CSV input is empty") from exc
-
-        rows: list[list[str]] = []
-        for line_number, row in enumerate(reader, start=2):
-            if len(row) != len(columns):
-                raise TableReadError(
-                    f"{source}: line {line_number} has {len(row)} fields; "
-                    f"expected {len(columns)}"
-                )
-            rows.append(row)
-        return Table(
-            columns=columns,
-            rows=rows,
-            source=str(source),
-            delimiter=delimiter,
-            encoding=encoding,
-        )
+            with Path(source).open("r", encoding=encoding, newline="") as stream:
+                return parse_table(stream, source, delimiter=delimiter, encoding=encoding)
+        return parse_table(sys.stdin, source, delimiter=delimiter, encoding=encoding)
     except UnicodeError as exc:
         raise TableReadError(f"{source}: cannot decode input as {encoding}: {exc}") from exc
     except csv.Error as exc:
         raise TableReadError(f"{source}: invalid CSV: {exc}") from exc
     except OSError as exc:
         raise TableReadError(f"{source}: {exc.strerror or exc}") from exc
-    finally:
-        if close_stream and "stream" in locals():
-            stream.close()
+
+
+def parse_table(
+    stream: TextIO,
+    source: str | Path,
+    *,
+    delimiter: str,
+    encoding: str,
+) -> Table:
+    """Parse an open CSV stream and validate every row width."""
+
+    reader = csv.reader(stream, delimiter=delimiter, strict=True)
+    try:
+        columns = next(reader)
+    except StopIteration as exc:
+        raise TableReadError(f"{source}: CSV input is empty") from exc
+
+    rows: list[list[str]] = []
+    for line_number, row in enumerate(reader, start=2):
+        if len(row) != len(columns):
+            raise TableReadError(
+                f"{source}: line {line_number} has {len(row)} fields; expected {len(columns)}"
+            )
+        rows.append(row)
+    return Table(
+        columns=columns,
+        rows=rows,
+        source=str(source),
+        delimiter=delimiter,
+        encoding=encoding,
+    )
 
 
 def write_table(table: Table, stream: TextIO | None = None) -> None:
