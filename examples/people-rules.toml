@@ -1,0 +1,24 @@
+# Example csvdoctor validation configuration.
+# Run: csvdoctor validate people.csv --rules-file examples/people-rules.toml
+
+[[rule]]
+column = "id"
+kind = "required"
+
+[[rule]]
+column = "id"
+kind = "unique"
+
+[[rule]]
+column = "email"
+kind = "required"
+
+[[rule]]
+column = "age"
+kind = "min"
+argument = "18"
+
+[[rule]]
+column = "country"
+kind = "allowed"
+argument = "US,CA,UK"

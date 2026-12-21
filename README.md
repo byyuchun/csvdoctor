@@ -74,7 +74,7 @@ A column containing both integers and decimals is inferred as `number`; any inco
 
 ## Validation
 
-Repeat `--rule` to check a file. The command exits `1` when any rule fails and `2` for invalid arguments, missing columns, or unreadable CSV, making it suitable for CI.
+Repeat `--rule` to check a file. The command exits `1` when any rule fails and `2` for invalid arguments, missing columns, or unreadable CSV, making it suitable for CI. Add `--min-rows 1` to reject a header-only export even when every row-level rule vacuously passes.
 
 ```bash
 csvdoctor validate people.csv \
