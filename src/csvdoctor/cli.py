@@ -20,6 +20,7 @@ from csvdoctor.jsonio import read_json, write_json
 from csvdoctor.output import print_json, print_records
 from csvdoctor.profile import profile_table
 from csvdoctor.query import filter_rows, parse_condition, sort_rows
+from csvdoctor.reporters import write_report
 from csvdoctor.rules import parse_rules
 from csvdoctor.schema import check_schema, infer_schema, load_schema
 from csvdoctor.transform import drop_columns, parse_renames, rename_columns, select_columns
@@ -70,7 +71,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=100,
         help="maximum violations included in the report (default: 100)",
     )
-    add_format_argument(validate_parser)
+    validate_parser.add_argument(
+        "--format",
+        choices=("text", "json", "github", "junit"),
+        default="text",
+        help="output format",
+    )
+    validate_parser.add_argument("--report-file", help="write the selected report to a file")
 
     schema_parser = subparsers.add_parser("schema", help="infer or check a JSON data contract")
     schema_subparsers = schema_parser.add_subparsers(dest="schema_command", required=True)
@@ -229,8 +236,10 @@ def run(args: argparse.Namespace) -> int:
         if args.rules_file:
             rules.extend(load_rules_file(args.rules_file))
         result = validate_table(table, rules, max_violations=args.max_violations)
-        if args.format == "json":
-            print_json(result)
+        if args.format in {"json", "github", "junit"}:
+            rendered = write_report(result, args.format)
+            if rendered:
+                print(rendered, end="")
         else:
             for violation in result["violations"]:
                 print(
@@ -244,6 +253,10 @@ def run(args: argparse.Namespace) -> int:
             )
             if result["truncated"]:
                 print("report truncated; use --max-violations to include more")
+        if args.report_file:
+            report_format = "junit" if args.report_file.endswith((".xml", ".junit")) else "json"
+            with open(args.report_file, "w", encoding="utf-8") as output:
+                output.write(write_report(result, report_format))
         return 0 if result["valid"] else 1
     if args.command == "schema":
         table = read_table(args.path, encoding=args.encoding, delimiter=args.delimiter)

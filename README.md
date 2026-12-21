@@ -107,6 +107,18 @@ csvdoctor validate people.csv --rules-file rules.json --rule 'updated_at:require
 
 File rules and extra `--rule` flags are combined. Invalid syntax, unknown rule kinds, missing arguments, and empty rule lists exit `2` before validation.
 
+### GitHub Actions and JUnit
+
+Use native annotations in GitHub Actions or publish JUnit results in any CI system:
+
+```bash
+csvdoctor validate data.csv --rules-file rules.toml --format github
+csvdoctor validate data.csv --rules-file rules.toml --format junit --report-file junit.xml
+csvdoctor validate data.csv --rule 'id:unique' --format github --report-file results.json
+```
+
+`github` emits escaped `::error` workflow commands with file and line metadata. `junit` creates one test case per rule and aggregates row failures. `--report-file` writes JSON for non-XML suffixes and JUnit for `.xml`/`.junit`, independently of the console format. Validation failures still exit `1`, so CI fails after reports are written.
+
 ## Schema contracts
 
 Infer a reusable JSON schema from a known-good export, commit it, and check future files for column and type drift:
