@@ -72,7 +72,5 @@ def diff_tables(old: Table, new: Table, *, key: str | None = None) -> dict[str, 
                 changes.append({"kind": "changed", "key": key_value, "fields": fields})
 
     result["changes"] = changes
-    result["changed"] = bool(
-        changes or result["columns_added"] or result["columns_removed"]
-    )
+    result["changed"] = bool(changes or result["columns_added"] or result["columns_removed"])
     return result

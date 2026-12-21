@@ -8,8 +8,8 @@ import sys
 from collections.abc import Sequence
 
 from csvdoctor import __version__
-from csvdoctor.errors import CsvDoctorError
 from csvdoctor.diff import diff_tables
+from csvdoctor.errors import CsvDoctorError
 from csvdoctor.inspect import inspect_table
 from csvdoctor.io import read_table
 from csvdoctor.output import print_json, print_records
@@ -174,12 +174,8 @@ def run(args: argparse.Namespace) -> int:
             )
         return 0 if result["valid"] else 1
     if args.command == "diff":
-        old = read_table(
-            args.old_path, encoding=args.encoding, delimiter=args.delimiter
-        )
-        new = read_table(
-            args.new_path, encoding=args.encoding, delimiter=args.delimiter
-        )
+        old = read_table(args.old_path, encoding=args.encoding, delimiter=args.delimiter)
+        new = read_table(args.new_path, encoding=args.encoding, delimiter=args.delimiter)
         result = diff_tables(old, new, key=args.key)
         if args.format == "json":
             print_json(result)

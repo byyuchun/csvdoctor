@@ -100,6 +100,18 @@ csvdoctor schema check new-people.csv --schema people.schema.json --format json
 
 Inference produces `schema_version: 1` and one field per column. Set `"required": true` on a field to reject empty cells as well. Checking reports missing columns, unexpected columns, missing required values, and incompatible values; it exits `1` when differences are found. A `number` field accepts both integers and decimal values.
 
+## Snapshot diffs
+
+Compare exports after a pipeline run:
+
+```bash
+csvdoctor diff yesterday.csv today.csv --key id
+csvdoctor diff yesterday.csv today.csv --key id --format json
+csvdoctor diff baseline.csv current.csv --fail-on-change
+```
+
+With `--key`, rows are matched by a unique, non-empty key and the report identifies added, removed, and changed rows and fields. Without a key, complete rows are compared as a multiset, which also accounts for duplicate rows. Added and removed columns are always reported. The normal exit status is `0`; `--fail-on-change` returns `1` when data or schema changes are detected.
+
 ## Development
 
 ```bash
