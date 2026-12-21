@@ -178,6 +178,19 @@ csvdoctor groupby orders.csv --by country,channel --operation unique --value-col
 
 Operations are `count` (rows per group), `unique` (distinct non-empty values), `sum`, and `mean`. Sum and mean reject non-numeric non-empty values. Both commands support text tables and JSON.
 
+## JSON conversion
+
+Move data between CSV, a JSON array of objects, and JSON Lines:
+
+```bash
+csvdoctor convert people.csv --to json --coerce -o people.json
+csvdoctor convert people.csv --to jsonl -o people.jsonl
+csvdoctor convert people.json --from json --to csv -o people.csv
+csvdoctor convert events.jsonl --from jsonl --to csv
+```
+
+Without `--coerce`, CSV values remain strings and empty cells remain `""`; with it, integers, finite decimals, and booleans become their JSON equivalents. JSON input uses the union of object keys in first-seen order, fills missing keys with empty cells, writes booleans as `true`/`false`, and serializes nested objects and arrays as compact JSON strings. CSV columns must be unique when emitting JSON objects.
+
 ## Development
 
 ```bash
